@@ -14,7 +14,7 @@ captured to WebM**.
 
 ## What it does
 
-1. **Upload a song** (mp3 / wav / m4a…). The app decodes it in-browser and runs
+1. **Try the built-in demo track** (it loads automatically), or upload a song (mp3 / wav / m4a…). The app decodes it in-browser and runs
    FFT + spectral-flux onset detection + autocorrelation tempo estimation to find the
    BPM and every beat.
 2. **Generates a beat-synced course** — obstacles approach the hit zone exactly on
