@@ -1,0 +1,27 @@
+Dance Mode Studio — attribution notice
+=====================================
+
+This project is built on and adapts the engine of **Beat Runner** by sowmathi761:
+
+  https://github.com/sowmathi761/beat-runner
+
+Specifically, the following files are adapted (with modifications) from that
+project's MIT-style source (renderer, levels/timeline math, audio synth, and the
+core game loop / collision model):
+
+  js/core/renderer.js   (originally js/renderer.js)
+  js/core/levels.js     (originally js/levels.js)
+  js/core/audio.js      (originally js/audio.js, extended with song playback +
+                         an export MediaStream for video capture)
+  js/core/game.js       (adapted controller: song analysis drives the level,
+                         spaces = selectable palettes, auto-play + WebM export)
+
+Our additions on top of that base:
+  - js/core/fft.js, js/audio/analyzer.js  (in-browser BPM / beat detection)
+  - js/core/exporter.js                   (canvas + audio -> WebM capture)
+  - song-driven level generation, the "space" palette picker, auto-play, and the
+    GitHub Pages deployment workflow.
+
+Beat Runner's original repository did not ship an explicit LICENSE file at the
+time of adaptation; this adaptation is made in good faith and credit is given
+here. If the original author requests different terms, we will comply.
