@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dance Mode Studio — Neon Rhythm Runner</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden" aria-label="Game HUD">
+      <div class="hud-group hud-left">
+        <div class="hud-badge level-badge">
+          <span class="hud-label">SPACE</span>
+          <span id="hud-level" class="hud-value">1 · NEON GRID</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value neon-cyan">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">COMBO</span>
+          <span id="hud-combo" class="hud-value neon-pink">x0</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span class="hud-label">TRACK PROGRESS</span>
+            <span id="hud-time" class="hud-time">00:00</span>
+          </div>
+          <div class="progress-bar-bg"><div id="hud-progress-fill" class="progress-bar-fill"></div></div>
+        </div>
+        <div class="beat-pill" id="hud-beat-pill">
+          <span class="beat-dot" id="hud-beat-dot"></span>
+          <span id="hud-bpm">120 BPM</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="health-wrap">
+          <span class="hud-label">SHIELD</span>
+          <div class="health-bar-bg"><div id="hud-health-fill" class="health-bar-fill"></div></div>
+          <span id="hud-health-text" class="hud-health-text">3/3</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound">🔊</button>
+          <button id="btn-restart" class="hud-btn" title="Restart (R)">↻ RESTART</button>
+          <button id="btn-pause" class="hud-btn" title="Pause (ESC)">❚❚ PAUSE</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Canvas Stage -->
+    <main class="stage-container">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <div id="beat-hud-indicator" class="beat-hud-indicator hidden" aria-hidden="true">
+        <div class="beat-pulse-ring" id="beat-pulse-ring"></div>
+        <span id="beat-timing-label" class="beat-timing-label">READY</span>
+      </div>
+
+      <div id="transition-banner" class="transition-banner hidden">
+        <div class="transition-inner">
+          <p id="transition-subtitle" class="transition-subtitle">INITIALIZING SECTOR</p>
+          <h2 id="transition-title" class="transition-title">GET READY</h2>
+        </div>
+      </div>
+
+      <!-- SETUP SCREEN -->
+      <section id="screen-setup" class="overlay-screen">
+        <div class="panel">
+          <div class="game-tag">NEON RHYTHM EDITION · BUILT ON beat-runner</div>
+          <h1 class="game-title">DANCE<span>MODE</span></h1>
+          <p class="game-subtitle">Drop in any song. We detect its beats, then you run a neon rhythm course synced to the music — jump the spikes, slide the gates. Export it as a video.</p>
+
+          <label class="drop" id="dropZone">
+            <input type="file" id="songFile" accept="audio/*" hidden />
+            <span class="drop-ico">♪</span>
+            <span class="drop-txt">Click to upload an audio file</span>
+            <span class="drop-sub" id="fileName">mp3 · wav · m4a</span>
+          </label>
+          <div class="progress hidden" id="analyzeBar"><div class="bar" id="analyzeFill"></div></div>
+          <div class="analyze-status" id="analyzeStatus">No song loaded yet.</div>
+
+          <div class="setup-grid">
+            <div class="setup-field">
+              <label class="hud-label">Detected BPM</label>
+              <input type="number" id="bpmValue" class="bpm-in" value="120" min="40" max="220" step="0.1" />
+            </div>
+            <div class="setup-field">
+              <label class="hud-label">Beat offset <span id="offsetVal">0.00s</span></label>
+              <input type="range" id="offsetSlider" min="-0.3" max="0.3" step="0.005" value="0" />
+            </div>
+            <div class="setup-field">
+              <label class="hud-label">Obstacle density</label>
+              <select id="densitySelect">
+                <option value="1">Every beat</option>
+                <option value="2">Every 2nd</option>
+                <option value="3">Every 3rd</option>
+              </select>
+            </div>
+            <div class="setup-field">
+              <label class="hud-label">Auto-play (hands-free)</label>
+              <label class="switch"><input type="checkbox" id="autoToggle" /> <span>Perfect run</span></label>
+            </div>
+          </div>
+
+          <div class="hud-label" style="text-align:left;margin:14px 0 8px">Choose a space</div>
+          <div id="spaceGrid" class="space-grid"></div>
+
+          <div class="menu-buttons">
+            <button id="btn-start" class="primary-btn" disabled>▶ START RUN</button>
+            <button id="btn-export" class="secondary-btn" disabled>⭳ EXPORT VIDEO (WebM)</button>
+          </div>
+          <div class="progress hidden" id="exportBar"><div class="bar" id="exportFill"></div></div>
+          <div class="analyze-status" id="exportStatus"></div>
+          <a id="downloadLink" class="dl hidden" download="dance-mode.webm">⬇ Download video</a>
+
+          <div class="controls-legend">
+            <div class="legend-item"><kbd>SPACE</kbd> / <kbd>↑</kbd> <span>Jump</span></div>
+            <div class="legend-item"><kbd>↓</kbd> <span>Slide</span></div>
+            <div class="legend-item"><kbd>ESC</kbd> <span>Pause</span></div>
+            <div class="legend-item"><kbd>R</kbd> <span>Restart</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSED -->
+      <section id="screen-pause" class="overlay-screen hidden">
+        <div class="panel modal-panel">
+          <p class="panel-kicker">SYSTEM HALTED</p>
+          <h2 class="panel-title">PAUSED</h2>
+          <p class="modal-desc" id="pause-level-name">Space</p>
+          <div class="modal-buttons">
+            <button id="btn-resume" class="primary-btn">▶ RESUME</button>
+            <button id="btn-pause-restart" class="secondary-btn">↻ RESTART RUN</button>
+            <button id="btn-pause-menu" class="ghost-btn">⌂ SETUP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPLETE -->
+      <section id="screen-complete" class="overlay-screen hidden">
+        <div class="panel modal-panel">
+          <p class="panel-kicker neon-cyan">SECTOR CLEARED</p>
+          <h2 class="panel-title" id="complete-title">RUN COMPLETE!</h2>
+          <p class="modal-desc" id="complete-desc"></p>
+          <div class="stats-grid">
+            <div class="stat-box"><span>SCORE</span><strong id="complete-score">0</strong></div>
+            <div class="stat-box"><span>MAX COMBO</span><strong id="complete-combo">x0</strong></div>
+            <div class="stat-box"><span>PERFECTS</span><strong id="complete-perfects">0</strong></div>
+            <div class="stat-box"><span>RANK</span><strong id="complete-rank">A</strong></div>
+          </div>
+          <div class="modal-buttons">
+            <button id="btn-complete-replay" class="primary-btn">↻ PLAY AGAIN</button>
+            <button id="btn-complete-levels" class="ghost-btn">⌂ SETUP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER -->
+      <section id="screen-gameover" class="overlay-screen hidden">
+        <div class="panel modal-panel danger-panel">
+          <p class="panel-kicker neon-red">SIGNAL LOST</p>
+          <h2 class="panel-title">GAME OVER</h2>
+          <p class="modal-desc" id="gameover-reason">Your shield was depleted.</p>
+          <div class="stats-grid">
+            <div class="stat-box"><span>SCORE</span><strong id="gameover-score">0</strong></div>
+            <div class="stat-box"><span>PROGRESS</span><strong id="gameover-progress">0%</strong></div>
+            <div class="stat-box"><span>MAX COMBO</span><strong id="gameover-combo">x0</strong></div>
+            <div class="stat-box"><span>PERFECTS</span><strong id="gameover-perfects">0</strong></div>
+          </div>
+          <div class="modal-buttons">
+            <button id="btn-retry" class="primary-btn">↻ TRY AGAIN</button>
+            <button id="btn-gameover-menu" class="ghost-btn">⌂ SETUP</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICTORY -->
+      <section id="screen-victory" class="overlay-screen hidden">
+        <div class="panel modal-panel victory-panel">
+          <p class="panel-kicker neon-gold">OVERLORD DEFEATED</p>
+          <h2 class="panel-title">BEAT MASTER!</h2>
+          <div class="stats-grid">
+            <div class="stat-box"><span>FINAL SCORE</span><strong id="victory-score">0</strong></div>
+            <div class="stat-box"><span>TOTAL BEST</span><strong id="victory-total">0</strong></div>
+            <div class="stat-box"><span>MAX COMBO</span><strong id="victory-combo">x0</strong></div>
+            <div class="stat-box"><span>PERFECTS</span><strong id="victory-perfects">0</strong></div>
+          </div>
+          <div class="modal-buttons">
+            <button id="btn-victory-replay" class="primary-btn">↻ PLAY AGAIN</button>
+            <button id="btn-victory-menu" class="ghost-btn">⌂ SETUP</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Touch controls -->
+    <footer id="mobile-controls" class="mobile-controls hidden" aria-label="On-screen controls">
+      <button id="btn-touch-slide" class="touch-btn slide-touch" type="button"><span class="touch-arrow">▼</span><span class="touch-text">SLIDE</span><span class="touch-key">↓</span></button>
+      <div class="touch-hint">TAP ON THE BEAT</div>
+      <button id="btn-touch-jump" class="touch-btn jump-touch" type="button"><span class="touch-arrow">▲</span><span class="touch-text">JUMP</span><span class="touch-key">SPACE / ↑</span></button>
+    </footer>
+  </div>
+
+  <script src="js/core/fft.js"></script>
+  <script src="js/audio/analyzer.js"></script>
+  <script src="js/core/levels.js"></script>
+  <script src="js/core/renderer.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/exporter.js"></script>
+  <script src="js/core/game.js"></script>
+</body>
+</html>
