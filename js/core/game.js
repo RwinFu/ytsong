@@ -100,7 +100,17 @@
       $("offsetSlider").addEventListener("input", e => { this.settings.offset = parseFloat(e.target.value); $("offsetVal").textContent = this.settings.offset.toFixed(2) + "s"; });
       $("densitySelect").addEventListener("change", e => { this.settings.density = parseInt(e.target.value, 10); });
       $("autoToggle").addEventListener("change", e => { this.autoPlay = e.target.checked; });
-      $("btn-start").addEventListener("click", () => { this.audio.ensureContext(); this.startRun(); });
+      $("btn-start").addEventListener("click", async () => {
+        this.audio.ensureContext();
+        if (!this.analysis) {
+          this.startWhenReady = true;
+          $("analyzeStatus").textContent = "Preparing demo track… starting as soon as it is ready.";
+          await this.loadDemoTrack();
+          if (!this.analysis) this.startWhenReady = false;
+          return;
+        }
+        this.startRun();
+      });
       $("btn-export").addEventListener("click", () => this.exportVideo());
 
       const handleMute = () => { this.audio.ensureContext(); this.audio.toggleMute(); this._syncMute(); };
@@ -141,20 +151,27 @@
     }
 
     async loadDemoTrack() {
+      if (this.analysis) return;
+      if (this.demoPromise) return this.demoPromise;
       const status = document.getElementById("analyzeStatus");
       const button = document.getElementById("btn-demo");
-      if (button) button.disabled = true;
-      if (status) status.textContent = "Loading built-in demo track…";
-      try {
-        const response = await fetch("assets/demo-track.wav");
-        if (!response.ok) throw new Error(`Demo audio unavailable (${response.status})`);
-        const audioFile = new File([await response.arrayBuffer()], "Neon Demo Track.wav", { type: "audio/wav" });
-        await this.handleFile(audioFile);
-      } catch (err) {
-        if (status) status.textContent = "Demo track could not load. Upload an audio file to play. " + (err.message || err);
-      } finally {
-        if (button) button.disabled = false;
-      }
+      this.demoPromise = (async () => {
+        if (button) button.disabled = true;
+        if (status) status.textContent = "Loading built-in demo track…";
+        try {
+          const response = await fetch("assets/demo-track.wav");
+          if (!response.ok) throw new Error(`Demo audio unavailable (${response.status})`);
+          const audioFile = new File([await response.arrayBuffer()], "Neon Demo Track.wav", { type: "audio/wav" });
+          await this.handleFile(audioFile);
+        } catch (err) {
+          console.error("Demo track load failed:", err);
+          if (status) status.textContent = "Demo track could not load. Upload an audio file to play. " + (err.message || err);
+        } finally {
+          if (button) button.disabled = false;
+          this.demoPromise = null;
+        }
+      })();
+      return this.demoPromise;
     }
 
     async handleFile(file) {
@@ -174,7 +191,9 @@
         $("analyzeStatus").textContent = `Detected ${this.analysis.bpm} BPM · ${this.analysis.beats.length} beats`;
         $("btn-start").disabled = false; $("btn-export").disabled = false;
         this._renderPreview();
+        if (this.startWhenReady) { this.startWhenReady = false; this.startRun(); }
       } catch (err) {
+        console.error("Audio load/analyze failed:", err);
         $("analyzeStatus").textContent = "Could not read audio: " + (err.message || err);
       } finally {
         $("analyzeBar").classList.add("hidden");
