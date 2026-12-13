@@ -101,15 +101,25 @@
       $("densitySelect").addEventListener("change", e => { this.settings.density = parseInt(e.target.value, 10); });
       $("autoToggle").addEventListener("change", e => { this.autoPlay = e.target.checked; });
       $("btn-start").addEventListener("click", async () => {
-        this.audio.ensureContext();
-        if (!this.analysis) {
-          this.startWhenReady = true;
-          $("analyzeStatus").textContent = "Preparing demo track… starting as soon as it is ready.";
-          await this.loadDemoTrack();
-          if (!this.analysis) this.startWhenReady = false;
-          return;
+        const startButton = $("btn-start");
+        startButton.disabled = true;
+        try {
+          this.audio.ensureContext();
+          if (!this.analysis) {
+            this.startWhenReady = true;
+            $("analyzeStatus").textContent = "Preparing demo track… starting as soon as it is ready.";
+            await this.loadDemoTrack();
+            if (!this.analysis) this.startWhenReady = false;
+            return;
+          }
+          this.startRun();
+        } catch (err) {
+          this.startWhenReady = false;
+          console.error("Could not start run:", err);
+          $("analyzeStatus").textContent = "Could not start the game: " + (err.message || err);
+        } finally {
+          startButton.disabled = false;
         }
-        this.startRun();
       });
       $("btn-export").addEventListener("click", () => this.exportVideo());
 
