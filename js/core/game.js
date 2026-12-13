@@ -274,7 +274,9 @@
       this.transitionTimer = 1.0;
       this.dom.hudLevel.textContent = `1 · ${this.level.name.toUpperCase()}`;
       this.dom.pauseLevelName.textContent = `Space: ${this.level.name}`;
-      this.dom.hudTargetWrap.classList.add("hidden");
+      // The target-score HUD was removed from the setup markup; keep this optional
+      // so starting a run does not throw when that legacy element is absent.
+      if (this.dom.hudTargetWrap) this.dom.hudTargetWrap.classList.add("hidden");
       this._setState(STATES.PLAYING);
       this.audio.play(0);
     }
