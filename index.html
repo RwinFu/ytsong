@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dance Mode Studio</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">▶</span>
+      <div>
+        <h1>Dance Mode Studio</h1>
+        <p class="sub">Build interactive dance-challenge videos · beat-synced obstacles</p>
+      </div>
+    </div>
+    <div id="statusPill" class="pill idle">Ready</div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: song + analysis -->
+    <aside class="panel" id="leftPanel">
+      <section class="card">
+        <h2>1 · Your song</h2>
+        <label class="drop" id="dropZone">
+          <input type="file" id="songFile" accept="audio/*" hidden />
+          <span class="drop-ico">♪</span>
+          <span class="drop-txt">Click to upload an audio file</span>
+          <span class="drop-sub" id="fileName">mp3 · wav · m4a</span>
+        </label>
+        <div class="progress hidden" id="analyzeBar"><div class="bar" id="analyzeFill"></div></div>
+        <div class="analyze-status" id="analyzeStatus"></div>
+      </section>
+
+      <section class="card" id="analysisCard">
+        <h2>2 · Detected beat grid</h2>
+        <div class="stat-grid">
+          <div class="stat"><span class="k">BPM</span><input type="number" id="bpmValue" class="bpm" value="120" min="40" max="220" step="0.1" /></div>
+          <div class="stat"><span class="k">Beats</span><span class="v" id="beatsCount">0</span></div>
+          <div class="stat"><span class="k">Length</span><span class="v" id="durationVal">0:00</span></div>
+        </div>
+        <label class="row">Beat offset <span id="offsetVal">0.00s</span>
+          <input type="range" id="offsetSlider" min="-0.3" max="0.3" step="0.005" value="0" />
+        </label>
+        <button class="ghost" id="reanalyzeBtn">↻ Re-detect beats</button>
+      </section>
+
+      <section class="card">
+        <h2>3 · Obstacles (مانع)</h2>
+        <label class="row">Density
+          <select id="densitySelect">
+            <option value="1">Every beat</option>
+            <option value="2">Every 2nd beat</option>
+            <option value="3">Every 3rd beat</option>
+            <option value="4">Every 4th beat</option>
+          </select>
+        </label>
+        <label class="row">Lead time <span id="leadVal">1.8s</span>
+          <input type="range" id="leadSlider" min="1.0" max="2.6" step="0.1" value="1.8" />
+        </label>
+        <div class="types" id="typeList"></div>
+        <div class="row seed-row">
+          <input type="number" id="seedInput" class="seed" value="12345" min="0" />
+          <button class="ghost" id="rerollBtn">🎲 Re-roll</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER: preview + transport -->
+    <section class="stage-wrap">
+      <div class="stage-frame">
+        <canvas id="stage" width="960" height="540"></canvas>
+        <div class="stage-empty" id="stageEmpty">Upload a song to begin</div>
+      </div>
+
+      <div class="transport">
+        <button class="play" id="playBtn" disabled>▶</button>
+        <span class="time" id="timeLabel">0:00 / 0:00</span>
+        <input type="range" id="seek" class="seek" min="0" max="1000" value="0" disabled />
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="timeline" id="timeline" title="Click a beat to toggle it"></div>
+        <div class="tl-actions">
+          <button class="mini" id="tlAll">All</button>
+          <button class="mini" id="tlNone">None</button>
+          <span class="tl-hint">click beats to add / remove</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: spaces + style -->
+    <aside class="panel" id="rightPanel">
+      <section class="card">
+        <h2>4 · Choose a space</h2>
+        <div class="tmpl-grid" id="templateGrid"></div>
+      </section>
+      <section class="card">
+        <h2>5 · Overlay & style</h2>
+        <label class="row col">Title on video
+          <input type="text" id="titleInput" maxlength="42" value="DANCE MODE" />
+        </label>
+        <label class="row checkbox"><input type="checkbox" id="watermarkToggle" checked /> Show “DANCE MODE” badge</label>
+      </section>
+      <section class="card export-card">
+        <h2>Export</h2>
+        <button class="export" id="exportBtn" disabled>⭳ Export WebM</button>
+        <div class="progress hidden" id="exportBar"><div class="bar" id="exportFill"></div></div>
+        <div class="export-status" id="exportStatus"></div>
+        <a id="downloadLink" class="dl hidden" download="dance-mode.webm">⬇ Download video</a>
+      </section>
+    </aside>
+  </main>
+
+  <script src="js/core/fft.js"></script>
+  <script src="js/audio/analyzer.js"></script>
+  <script src="js/core/obstacles.js"></script>
+  <script src="js/core/templates.js"></script>
+  <script src="js/core/renderer.js"></script>
+  <script src="js/core/player.js"></script>
+  <script src="js/core/exporter.js"></script>
+  <script src="js/ui/ui.js"></script>
+</body>
+</html>
