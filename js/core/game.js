@@ -52,6 +52,8 @@
 
       this.lastFrameTime = performance.now();
       requestAnimationFrame((ts) => this._loop(ts));
+      // Load a bundled demo track so the game is ready to try without an upload.
+      this.loadDemoTrack();
     }
 
     _cacheDom() {
@@ -88,6 +90,7 @@
     _bindEvents() {
       const $ = id => document.getElementById(id);
       $("songFile").addEventListener("change", e => { if (e.target.files[0]) this.handleFile(e.target.files[0]); });
+      $("btn-demo").addEventListener("click", () => this.loadDemoTrack());
       const dz = $("dropZone");
       ["dragover", "dragenter"].forEach(ev => dz && dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
       ["dragleave", "drop"].forEach(ev => dz && dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
@@ -135,6 +138,23 @@
       };
       bindTouch(this.dom.btnTouchJump, () => { if (this.state === STATES.PLAYING) this.triggerJump(); });
       bindTouch(this.dom.btnTouchSlide, () => { this.slideHoldTouch = true; if (this.state === STATES.PLAYING) this.triggerSlide(); }, () => { this.slideHoldTouch = false; });
+    }
+
+    async loadDemoTrack() {
+      const status = document.getElementById("analyzeStatus");
+      const button = document.getElementById("btn-demo");
+      if (button) button.disabled = true;
+      if (status) status.textContent = "Loading built-in demo track…";
+      try {
+        const response = await fetch("assets/demo-track.wav");
+        if (!response.ok) throw new Error(`Demo audio unavailable (${response.status})`);
+        const audioFile = new File([await response.arrayBuffer()], "Neon Demo Track.wav", { type: "audio/wav" });
+        await this.handleFile(audioFile);
+      } catch (err) {
+        if (status) status.textContent = "Demo track could not load. Upload an audio file to play. " + (err.message || err);
+      } finally {
+        if (button) button.disabled = false;
+      }
     }
 
     async handleFile(file) {
